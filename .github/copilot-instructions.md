@@ -113,7 +113,7 @@ These rules apply when reviewing every pull request.
 - `_content` key present in the dict passed to `graph.upsert_file()` — raw file content must never be stored as a graph property
 - `print()` used anywhere in `cli/` or `api/` — all output must go through `rich.console.Console`
 - Unit test in `tests/unit/` that makes a real network connection to localhost (Neo4j/Qdrant/Ollama) — must be mocked
-- New integration provider (`integrations/`) that does not implement the base class from `integrations/base.py`
+- New integration provider (`integrations/`) that does not implement the per-category base class (e.g. `integrations/git_providers/base.py`, `integrations/issue_trackers/base.py`, `integrations/chat_platforms/base.py`)
 - Hardcoded credentials, API keys, or absolute file paths committed to any file
 - New env var used in code but not documented in `.env.example`
 
