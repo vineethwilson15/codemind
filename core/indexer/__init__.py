@@ -197,7 +197,7 @@ class RepoIndexer:
 
         stats: dict[str, int] = {"indexed": 0, "skipped": 0, "errors": 0}
 
-        try:
+        with self._graph:
             self._setup()
             for file_data in self._collect_files():
                 try:
@@ -207,8 +207,6 @@ class RepoIndexer:
                 except Exception as exc:  # noqa: BLE001
                     stats["errors"] += 1
                     logger.warning("Failed to index %s: %s", file_data.get("path"), exc)
-        finally:
-            self._graph.close()
 
         logger.info(
             "Index complete — indexed=%d  skipped=%d  errors=%d",
@@ -223,8 +221,11 @@ class RepoIndexer:
     # ------------------------------------------------------------------
 
     def _setup(self) -> None:
-        """Connect to stores and load the embedding model."""
-        self._graph.connect()
+        """Set up stores and load the embedding model.
+
+        The caller is responsible for opening the graph connection
+        (e.g. via ``with self._graph:``) before calling this method.
+        """
         self._graph.setup_schema()
 
         logger.info("Loading embedding model '%s'...", self._embed_model_name)
