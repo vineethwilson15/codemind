@@ -194,11 +194,11 @@ class RepoIndexer:
         Returns a stats dict with keys ``indexed``, ``skipped``, ``errors``.
         """
         logger.info("Starting index of %s", self.repo_path)
-        self._setup()
 
         stats: dict[str, int] = {"indexed": 0, "skipped": 0, "errors": 0}
 
         try:
+            self._setup()
             for file_data in self._collect_files():
                 try:
                     self._write_atomically(file_data)
@@ -354,20 +354,27 @@ class RepoIndexer:
         # 2. Write to Neo4j (MERGE — idempotent)
         self._graph.upsert_file(file_data)
 
-        # 3. Write to Qdrant (upsert — idempotent via deterministic ID)
-        self._qdrant.upsert(
-            collection_name=self._collection,
-            points=[
-                PointStruct(
-                    id=_deterministic_id(file_data["path"]),
-                    vector=vector,
-                    payload={
-                        "path": file_data["path"],
-                        "name": file_data["name"],
-                        "language": file_data["language"],
-                        "last_author": file_data["last_author"],
-                        "last_commit_message": file_data["last_commit_message"],
-                    },
-                )
-            ],
-        )
+        # 3. Write to Qdrant (upsert — idempotent via deterministic ID).
+        # If Qdrant fails, compensate by removing the Neo4j node so both
+        # stores stay in sync (dual-store invariant).
+        try:
+            self._qdrant.upsert(
+                collection_name=self._collection,
+                points=[
+                    PointStruct(
+                        id=_deterministic_id(file_data["path"]),
+                        vector=vector,
+                        payload={
+                            "path": file_data["path"],
+                            "name": file_data["name"],
+                            "language": file_data["language"],
+                            "last_author": file_data["last_author"],
+                            "last_commit_message": file_data["last_commit_message"],
+                        },
+                    )
+                ],
+            )
+        except Exception:
+            # Roll back the Neo4j write to keep both stores consistent.
+            self._graph.delete_file(file_data["path"])
+            raise

@@ -224,6 +224,40 @@ def test_write_atomically_strips_content_from_graph(tmp_path: Path) -> None:
     assert "_content" not in passed
 
 
+def test_write_atomically_compensates_on_qdrant_failure(tmp_path: Path) -> None:
+    """If Qdrant upsert raises, the Neo4j node must be deleted to keep stores in sync."""
+    indexer = make_indexer(tmp_path)
+    mock_graph = MagicMock()
+    mock_qdrant = MagicMock()
+    mock_embedder = MagicMock()
+    mock_embedder.encode.return_value = MagicMock(tolist=lambda: [0.0] * 384)
+    mock_qdrant.upsert.side_effect = RuntimeError("qdrant down")
+    indexer._graph = mock_graph
+    indexer._qdrant = mock_qdrant
+    indexer._embedder = mock_embedder
+    indexer._collection = "c"
+
+    data = {
+        "path": "x.py",
+        "name": "x.py",
+        "extension": ".py",
+        "language": "python",
+        "size_bytes": 5,
+        "lines": 1,
+        "last_modified": "2026-01-01T00:00:00",
+        "last_author": "",
+        "last_commit_hash": "",
+        "last_commit_message": "",
+        "_content": "x = 1",
+    }
+    with pytest.raises(RuntimeError, match="qdrant down"):
+        indexer._write_atomically(data)
+
+    # Neo4j write must be compensated to restore dual-store consistency
+    mock_graph.upsert_file.assert_called_once()
+    mock_graph.delete_file.assert_called_once_with("x.py")
+
+
 # ---------------------------------------------------------------------------
 # index() — integration stub (all external calls mocked)
 # ---------------------------------------------------------------------------
