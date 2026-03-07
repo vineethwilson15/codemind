@@ -4,13 +4,13 @@ Unit tests for core/indexer.
 All Neo4j and Qdrant clients are mocked — no Docker services required.
 Run with:  pytest tests/unit/test_indexer.py -v
 """
+
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from core.indexer import RepoIndexer, _deterministic_id, detect_language
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -233,19 +233,19 @@ def test_write_atomically_strips_content_from_graph(tmp_path: Path) -> None:
 @patch("core.indexer.QdrantClient")
 @patch("core.indexer.GraphClient")
 def test_index_returns_stats_dict(
-    MockGraph: MagicMock,
-    MockQdrant: MagicMock,
-    MockTransformer: MagicMock,
+    mock_graph: MagicMock,
+    mock_qdrant: MagicMock,
+    mock_transformer: MagicMock,
     tmp_path: Path,
 ) -> None:
     # Write a small Python file to the temp repo
     (tmp_path / "hello.py").write_text("print('hi')\n")
 
     # Wire up mocks
-    mock_graph_instance = MockGraph.return_value
-    mock_qdrant_instance = MockQdrant.return_value
+    mock_graph_instance = mock_graph.return_value
+    mock_qdrant_instance = mock_qdrant.return_value
     mock_qdrant_instance.get_collections.return_value.collections = []
-    mock_embedder = MockTransformer.return_value
+    mock_embedder = mock_transformer.return_value
     mock_embedder.get_sentence_embedding_dimension.return_value = 384
     mock_embedder.encode.return_value = MagicMock(tolist=lambda: [0.1] * 384)
 

@@ -5,6 +5,7 @@ Usage:
     python -m cli index --repo /path/to/project
     python -m cli index --repo /path/to/project --verbose
 """
+
 import logging
 import sys
 
@@ -12,7 +13,6 @@ import click
 from rich.console import Console
 from rich.logging import RichHandler
 from rich.panel import Panel
-from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn
 from rich.table import Table
 
 console = Console()
@@ -90,7 +90,8 @@ def index(
         Panel(
             f"[bold cyan]Indexing[/bold cyan] [green]{repo}[/green]\n"
             f"Neo4j  → [dim]{kwargs.get('neo4j_uri', settings.NEO4J_URI)}[/dim]\n"
-            f"Qdrant → [dim]{kwargs.get('qdrant_host', settings.QDRANT_HOST)}:{settings.QDRANT_PORT}[/dim]",
+            f"Qdrant → [dim]{kwargs.get('qdrant_host', settings.QDRANT_HOST)}"
+            f":{settings.QDRANT_PORT}[/dim]",
             title="CodeMind Indexer",
             expand=False,
         )

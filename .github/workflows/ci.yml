@@ -58,7 +58,7 @@ jobs:
 
       - name: Run unit tests
         run: >
-          pytest tests/unit/ -m unit
+          pytest tests/unit/
           --cov=core --cov=cli
           --cov-report=xml
           --junitxml=junit.xml

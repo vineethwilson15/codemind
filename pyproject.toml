@@ -42,8 +42,6 @@ select = [
     "PTH", # pathlib over os.path
 ]
 ignore = [
-    "ANN101", # missing type for `self`
-    "ANN102", # missing type for `cls`
     "ANN401", # Dynamically typed expressions (Any)
 ]
 

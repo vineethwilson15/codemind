@@ -5,12 +5,14 @@ and writes File nodes to Neo4j + vector embeddings to Qdrant.
 Atomic guarantee: both stores are updated per file, or neither is.
 Re-indexing is fully idempotent (MERGE in Neo4j, upsert in Qdrant).
 """
+
 import hashlib
 import logging
 import os
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Iterator, Optional
+from typing import Any, Optional
 
 from git import InvalidGitRepositoryError, Repo
 from qdrant_client import QdrantClient
@@ -26,7 +28,7 @@ logger = logging.getLogger(__name__)
 # Language detection
 # ---------------------------------------------------------------------------
 
-LANGUAGE_MAP: Dict[str, str] = {
+LANGUAGE_MAP: dict[str, str] = {
     ".py": "python",
     ".js": "javascript",
     ".ts": "typescript",
@@ -185,7 +187,7 @@ class RepoIndexer:
     # Public API
     # ------------------------------------------------------------------
 
-    def index(self) -> Dict[str, int]:
+    def index(self) -> dict[str, int]:
         """
         Index the entire repository.
 
@@ -194,7 +196,7 @@ class RepoIndexer:
         logger.info("Starting index of %s", self.repo_path)
         self._setup()
 
-        stats: Dict[str, int] = {"indexed": 0, "skipped": 0, "errors": 0}
+        stats: dict[str, int] = {"indexed": 0, "skipped": 0, "errors": 0}
 
         try:
             for file_data in self._collect_files():
@@ -204,9 +206,7 @@ class RepoIndexer:
                     logger.debug("Indexed %s", file_data["path"])
                 except Exception as exc:  # noqa: BLE001
                     stats["errors"] += 1
-                    logger.warning(
-                        "Failed to index %s: %s", file_data.get("path"), exc
-                    )
+                    logger.warning("Failed to index %s: %s", file_data.get("path"), exc)
         finally:
             self._graph.close()
 
@@ -237,9 +237,7 @@ class RepoIndexer:
             self._repo = Repo(str(self.repo_path), search_parent_directories=False)
             logger.info("Git repo detected — will enrich with commit metadata")
         except InvalidGitRepositoryError:
-            logger.warning(
-                "No git repo at %s — skipping commit metadata", self.repo_path
-            )
+            logger.warning("No git repo at %s — skipping commit metadata", self.repo_path)
 
     def _ensure_qdrant_collection(self) -> None:
         existing_names = {c.name for c in self._qdrant.get_collections().collections}
@@ -257,7 +255,7 @@ class RepoIndexer:
     # File collection
     # ------------------------------------------------------------------
 
-    def _collect_files(self) -> Iterator[Dict[str, Any]]:
+    def _collect_files(self) -> Iterator[dict[str, Any]]:
         """Yield a metadata dict for every indexable file in the repo."""
         for root, dirs, files in os.walk(self.repo_path):
             # Prune traversal — modifying dirs[:] prevents os.walk from
@@ -284,9 +282,7 @@ class RepoIndexer:
             return True
         return size > MAX_FILE_BYTES
 
-    def _build_file_data(
-        self, abs_path: Path, rel_path: Path
-    ) -> Optional[Dict[str, Any]]:
+    def _build_file_data(self, abs_path: Path, rel_path: Path) -> Optional[dict[str, Any]]:
         """Read a file and assemble its metadata dict."""
         try:
             stat = abs_path.stat()
@@ -317,14 +313,12 @@ class RepoIndexer:
             "_content": content,
         }
 
-    def _get_git_info(self, rel_path: Path) -> Dict[str, str]:
+    def _get_git_info(self, rel_path: Path) -> dict[str, str]:
         """Return the most recent commit metadata for a file."""
         if self._repo is None:
             return {}
         try:
-            commits = list(
-                self._repo.iter_commits(paths=str(rel_path), max_count=1)
-            )
+            commits = list(self._repo.iter_commits(paths=str(rel_path), max_count=1))
             if not commits:
                 return {}
             commit = commits[0]
@@ -341,7 +335,7 @@ class RepoIndexer:
     # Atomic dual-store write
     # ------------------------------------------------------------------
 
-    def _write_atomically(self, file_data: Dict[str, Any]) -> None:
+    def _write_atomically(self, file_data: dict[str, Any]) -> None:
         """
         Write one file to Neo4j and Qdrant.
 
