@@ -1,0 +1,65 @@
+# CodeRabbit AI code review configuration
+# Sign up free at https://coderabbit.ai and install the GitHub App.
+# CodeRabbit will then automatically review every PR using this config.
+
+language: "en-US"
+tone_instructions: >
+  Be concise and constructive. Focus on correctness, security, and
+  adherence to CodeMind's dual-store invariant (always write Neo4j + Qdrant
+  together, never one without the other).
+
+reviews:
+  # Review every PR automatically
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  # What to auto-approve / auto-request-changes on
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - master
+
+  path_instructions:
+    # Indexer — enforce dual-store rule
+    - path: "core/indexer/**"
+      instructions: >
+        Verify that _write_atomically() always writes to BOTH Neo4j (graph) and
+        Qdrant (vector store). Flag any path where only one store is updated.
+        Also check that `_content` is never stored as a graph property.
+
+    # Graph client — idempotency
+    - path: "core/graph/**"
+      instructions: >
+        All write operations must use MERGE (not CREATE) in Cypher to ensure
+        re-indexing is idempotent. Flag any bare CREATE statements.
+
+    # Integrations — adapter pattern
+    - path: "integrations/**"
+      instructions: >
+        Each integration class must implement the common base interface from
+        integrations/base.py. Flag if the base class is not used.
+
+    # Tests — no real services in unit tests
+    - path: "tests/unit/**"
+      instructions: >
+        Unit tests must not make real network calls to Neo4j or Qdrant.
+        All clients must be mocked. Flag any test that connects to localhost.
+
+    # CLI — no business logic
+    - path: "cli/**"
+      instructions: >
+        CLI commands must be thin wrappers — business logic belongs in core/.
+        All output must go through rich.console.Console, not print().
+
+  finishing_touches:
+    docstrings:
+      enabled: true
+    unit_tests:
+      enabled: true
+
+chat:
+  auto_reply: true

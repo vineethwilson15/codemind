@@ -1,5 +1,10 @@
 # 🧠 CodeMind
 
+[![CI](https://github.com/vineethwilson15/codemind/actions/workflows/ci.yml/badge.svg)](https://github.com/vineethwilson15/codemind/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/github/vineethwilson15/codemind/graph/badge.svg?token=DUWGHHYR71)](https://codecov.io/github/vineethwilson15/codemind)
+[![CodeQL](https://github.com/vineethwilson15/codemind/actions/workflows/codeql.yml/badge.svg)](https://github.com/vineethwilson15/codemind/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > Universal AI-powered codebase brain — understand any codebase instantly
 
 CodeMind indexes your entire codebase, git history, PRs, tickets and discussions
@@ -24,7 +29,7 @@ code with full context — instantly.
 ### Installation
 \```bash
 # 1. Clone repo
-git clone https://github.com/YOUR_USERNAME/codemind.git
+git clone https://github.com/vineethwilson15/codemind.git
 cd codemind
 
 # 2. Start databases

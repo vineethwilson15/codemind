@@ -1,0 +1,41 @@
+repos:
+  # Ruff — lint + format (replaces flake8, isort, black in one tool)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.3.4
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+      - id: ruff-format
+
+  # General hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: debug-statements        # catches leftover breakpoint() / pdb
+      - id: no-commit-to-branch
+        args: [--branch, master]
+
+  # Security — detect secrets before they land in git
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.2
+    hooks:
+      - id: gitleaks
+
+  # Type-check (mypy)
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.9.0
+    hooks:
+      - id: mypy
+        additional_dependencies:
+          - neo4j
+          - qdrant-client
+          - types-requests
+        args: [--ignore-missing-imports, --no-strict-optional]

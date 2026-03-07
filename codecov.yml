@@ -1,0 +1,44 @@
+codecov:
+  token: 0d0109f4-dbf4-4a1a-b1ca-2bd9176526fc
+  # Notify when coverage drops more than 1% from the base commit
+  max_report_age: 24
+
+coverage:
+  precision: 2
+  round: down
+  range: "60...100"      # red below 60%, green at 100%
+
+  status:
+    # Block merging if overall project coverage drops
+    project:
+      default:
+        target: auto     # must not drop below the base commit's coverage
+        threshold: 1%    # allow up to 1% drop without failing
+        base: auto
+
+    # Per-PR patch: every new line added must be covered
+    patch:
+      default:
+        target: 80%      # 80% of new/changed lines must be tested
+        threshold: 5%
+
+  flags:
+    unit:
+      paths:
+        - core/
+        - cli/
+
+comment:
+  layout: "reach,diff,flags,files"   # what appears in the PR comment
+  behavior: default                   # update existing comment rather than posting a new one
+  require_changes: true               # only comment when coverage actually changes
+  require_base: false
+  require_head: true
+  show_carryforward_flags: false
+
+ignore:
+  - "tests/**"
+  - "**/__init__.py"
+  - "docs/**"
+  - "ui/**"
+  - "vscode-extension/**"

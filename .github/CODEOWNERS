@@ -1,0 +1,19 @@
+# CODEOWNERS — auto-request review from maintainers
+# Syntax: <path-pattern>  <@github-username or @org/team>
+# Update these with real GitHub usernames before publishing.
+
+# Default owner for everything not matched below
+*                           @vineethwilson15
+
+# Core engine — require maintainer sign-off
+core/                       @vineethwilson15
+cli/                        @vineethwilson15
+
+# CI / infra changes — extra scrutiny
+.github/                    @vineethwilson15
+docker-compose.yml          @vineethwilson15
+requirements.txt            @vineethwilson15
+pyproject.toml              @vineethwilson15
+
+# Security policy
+SECURITY.md                 @vineethwilson15
