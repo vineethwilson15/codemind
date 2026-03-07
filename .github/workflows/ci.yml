@@ -77,9 +77,11 @@ jobs:
 
       - name: Upload test results to Codecov
         if: ${{ !cancelled() && matrix.python-version == '3.11' }}
-        uses: codecov/test-results-action@v1
+        uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./junit.xml
+          report_type: test_results
 
   # ──────────────────────────────────────────────────────────────────────────
   # Integration tests (spins up Neo4j + Qdrant in Docker)
@@ -103,14 +105,9 @@ jobs:
           --health-retries 10
 
       qdrant:
-        image: qdrant/qdrant:latest
+        image: qdrant/qdrant:v1.17.0
         ports:
           - 6333:6333
-        options: >-
-          --health-cmd "bash -c ':> /dev/tcp/localhost/6333'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
 
     steps:
       - uses: actions/checkout@v6
@@ -125,6 +122,21 @@ jobs:
           pip install -r requirements.txt
           pip install -e .
 
+      - name: Wait for services
+        run: |
+          echo "Waiting for Neo4j..."
+          for i in $(seq 1 30); do
+            (timeout 1 bash -c 'cat < /dev/null > /dev/tcp/localhost/7687' 2>/dev/null) && break
+            sleep 2
+          done
+          (timeout 1 bash -c 'cat < /dev/null > /dev/tcp/localhost/7687' 2>/dev/null) || { echo "Neo4j failed to start"; exit 1; }
+          echo "Waiting for Qdrant..."
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:6333/healthz && break
+            sleep 2
+          done
+          curl -sf http://localhost:6333/healthz || { echo "Qdrant failed to start"; exit 1; }
+
       - name: Run integration tests
         env:
           NEO4J_URI: bolt://localhost:7687
@@ -132,4 +144,9 @@ jobs:
           NEO4J_PASSWORD: codemind123
           QDRANT_HOST: localhost
           QDRANT_PORT: 6333
-        run: pytest tests/integration/ -m integration -v
+        run: |
+          if find tests/integration -name 'test_*.py' 2>/dev/null | grep -q .; then
+            python -m pytest tests/integration/ -m integration -v
+          else
+            echo "No integration tests found — skipping."
+          fi
