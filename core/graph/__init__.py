@@ -4,8 +4,9 @@ Neo4j graph client for CodeMind.
 Node labels  : File, Function, Class, Module
 Relationship types: DEFINES, CALLS, IMPORTS, DEPENDS_ON
 """
+
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from neo4j import Driver, GraphDatabase
 
@@ -39,9 +40,7 @@ class GraphClient:
 
     def connect(self) -> None:
         """Open the driver and verify connectivity."""
-        self._driver = GraphDatabase.driver(
-            self._uri, auth=(self._user, self._password)
-        )
+        self._driver = GraphDatabase.driver(self._uri, auth=(self._user, self._password))
         self._driver.verify_connectivity()
         logger.info("Connected to Neo4j at %s", self._uri)
 
@@ -81,7 +80,13 @@ class GraphClient:
     # File nodes
     # ------------------------------------------------------------------
 
-    def upsert_file(self, file_data: Dict[str, Any]) -> None:
+    def delete_file(self, path: str) -> None:
+        """Remove a File node and all its relationships (compensation on write failure)."""
+        with self._driver.session() as session:
+            session.run("MATCH (f:File {path: $path}) DETACH DELETE f", path=path)
+        logger.debug("Deleted File node for %s", path)
+
+    def upsert_file(self, file_data: dict[str, Any]) -> None:
         """
         MERGE a File node so re-indexing is idempotent.
 
@@ -107,13 +112,6 @@ class GraphClient:
         with self._driver.session() as session:
             session.run(cypher, **file_data)
 
-    def delete_file(self, path: str) -> None:
-        """Remove a File node and all its relationships."""
-        with self._driver.session() as session:
-            session.run(
-                "MATCH (f:File {path: $path}) DETACH DELETE f", path=path
-            )
-
     # ------------------------------------------------------------------
     # Stats / queries
     # ------------------------------------------------------------------
@@ -124,7 +122,7 @@ class GraphClient:
             result = session.run("MATCH (f:File) RETURN count(f) AS n")
             return result.single()["n"]
 
-    def get_files_by_language(self, language: str) -> list[Dict[str, Any]]:
+    def get_files_by_language(self, language: str) -> list[dict[str, Any]]:
         """Return all File nodes for a given language."""
         with self._driver.session() as session:
             result = session.run(

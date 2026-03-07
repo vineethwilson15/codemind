@@ -3,7 +3,9 @@ Central configuration for CodeMind.
 All values are read from environment variables (loaded from .env).
 Defaults match docker-compose.yml and .env.example.
 """
+
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv()

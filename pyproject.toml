@@ -1,6 +1,10 @@
 [build-system]
 requires = ["setuptools>=69", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*", "cli*", "api*", "integrations*"]
 
 [project]
 name = "codemind"
@@ -42,8 +46,6 @@ select = [
     "PTH", # pathlib over os.path
 ]
 ignore = [
-    "ANN101", # missing type for `self`
-    "ANN102", # missing type for `cls`
     "ANN401", # Dynamically typed expressions (Any)
 ]
 
@@ -61,6 +63,7 @@ indent-style = "space"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = ["."]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

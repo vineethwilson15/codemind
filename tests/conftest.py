@@ -2,8 +2,8 @@
 Shared pytest fixtures available to all tests.
 Import automatically via pytest's conftest discovery.
 """
-import pytest
 
+import pytest
 
 # ── Markers ──────────────────────────────────────────────────────────────────
 

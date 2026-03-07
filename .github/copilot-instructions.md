@@ -103,3 +103,28 @@ Click command group invoked via `python -m cli`. Use `rich.console.Console` for 
 - `tests/integration/` — requires Docker services (`docker-compose up -d`)
 
 Always mock Neo4j and Qdrant clients in unit tests using `pytest` fixtures.
+
+## Code Review Guidelines
+These rules apply when reviewing every pull request.
+
+### 🔴 Must flag (request changes)
+- `_write_atomically()` in `core/indexer/` writes to Neo4j **without** also writing to Qdrant, or vice versa — the dual-store write is an invariant that must never be broken
+- Any Cypher query using `CREATE` instead of `MERGE` — all graph writes must be idempotent
+- `_content` key present in the dict passed to `graph.upsert_file()` — raw file content must never be stored as a graph property
+- `print()` used anywhere in `cli/` or `api/` — all output must go through `rich.console.Console`
+- Unit test in `tests/unit/` that makes a real network connection to localhost (Neo4j/Qdrant/Ollama) — must be mocked
+- New integration provider (`integrations/`) that does not implement the per-category base class (e.g. `integrations/git_providers/base.py`, `integrations/issue_trackers/base.py`, `integrations/chat_platforms/base.py`)
+- Hardcoded credentials, API keys, or absolute file paths committed to any file
+- New env var used in code but not documented in `.env.example`
+
+### 🟡 Should flag (comment / suggest)
+- New public function or class missing a docstring
+- `os.path` used instead of `pathlib.Path` (project uses pathlib throughout)
+- Exception caught with bare `except Exception` without a comment explaining why
+- New CLI command added to `cli/` that contains business logic — logic belongs in `core/`
+- File added to `core/` with no corresponding unit test
+
+### ✅ What to explicitly approve / not flag
+- `# noqa: BLE001` comments on broad exception catches inside the indexer stats loop — this is intentional per-file error isolation
+- `list[str]` / `dict[str, Any]` style type hints without `from __future__ import annotations` — Python 3.9 supports these natively
+- Mocked return values using `MagicMock(tolist=lambda: [...])` in tests — this is the established pattern for mocking embedding outputs

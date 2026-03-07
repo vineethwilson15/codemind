@@ -4,13 +4,13 @@ Unit tests for core/indexer.
 All Neo4j and Qdrant clients are mocked — no Docker services required.
 Run with:  pytest tests/unit/test_indexer.py -v
 """
+
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from core.indexer import RepoIndexer, _deterministic_id, detect_language
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -224,6 +224,72 @@ def test_write_atomically_strips_content_from_graph(tmp_path: Path) -> None:
     assert "_content" not in passed
 
 
+def test_write_atomically_compensates_on_qdrant_failure(tmp_path: Path) -> None:
+    """If Qdrant upsert raises, the Neo4j node must be deleted to keep stores in sync."""
+    indexer = make_indexer(tmp_path)
+    mock_graph = MagicMock()
+    mock_qdrant = MagicMock()
+    mock_embedder = MagicMock()
+    mock_embedder.encode.return_value = MagicMock(tolist=lambda: [0.0] * 384)
+    mock_qdrant.upsert.side_effect = RuntimeError("qdrant down")
+    indexer._graph = mock_graph
+    indexer._qdrant = mock_qdrant
+    indexer._embedder = mock_embedder
+    indexer._collection = "c"
+
+    data = {
+        "path": "x.py",
+        "name": "x.py",
+        "extension": ".py",
+        "language": "python",
+        "size_bytes": 5,
+        "lines": 1,
+        "last_modified": "2026-01-01T00:00:00",
+        "last_author": "",
+        "last_commit_hash": "",
+        "last_commit_message": "",
+        "_content": "x = 1",
+    }
+    with pytest.raises(RuntimeError, match="qdrant down"):
+        indexer._write_atomically(data)
+
+    # Neo4j write must be compensated to restore dual-store consistency
+    mock_graph.upsert_file.assert_called_once()
+    mock_graph.delete_file.assert_called_once_with("x.py")
+
+
+def test_write_atomically_raises_original_exc_when_rollback_also_fails(tmp_path: Path) -> None:
+    """Original Qdrant exception must propagate even if the Neo4j rollback also fails."""
+    indexer = make_indexer(tmp_path)
+    mock_graph = MagicMock()
+    mock_qdrant = MagicMock()
+    mock_embedder = MagicMock()
+    mock_embedder.encode.return_value = MagicMock(tolist=lambda: [0.0] * 384)
+    mock_qdrant.upsert.side_effect = RuntimeError("qdrant down")
+    mock_graph.delete_file.side_effect = RuntimeError("neo4j also down")
+    indexer._graph = mock_graph
+    indexer._qdrant = mock_qdrant
+    indexer._embedder = mock_embedder
+    indexer._collection = "c"
+
+    data = {
+        "path": "x.py",
+        "name": "x.py",
+        "extension": ".py",
+        "language": "python",
+        "size_bytes": 5,
+        "lines": 1,
+        "last_modified": "2026-01-01T00:00:00",
+        "last_author": "",
+        "last_commit_hash": "",
+        "last_commit_message": "",
+        "_content": "x = 1",
+    }
+    # Original Qdrant error must still be raised, not swallowed by rollback failure
+    with pytest.raises(RuntimeError, match="qdrant down"):
+        indexer._write_atomically(data)
+
+
 # ---------------------------------------------------------------------------
 # index() — integration stub (all external calls mocked)
 # ---------------------------------------------------------------------------
@@ -233,19 +299,19 @@ def test_write_atomically_strips_content_from_graph(tmp_path: Path) -> None:
 @patch("core.indexer.QdrantClient")
 @patch("core.indexer.GraphClient")
 def test_index_returns_stats_dict(
-    MockGraph: MagicMock,
-    MockQdrant: MagicMock,
-    MockTransformer: MagicMock,
+    mock_graph: MagicMock,
+    mock_qdrant: MagicMock,
+    mock_transformer: MagicMock,
     tmp_path: Path,
 ) -> None:
     # Write a small Python file to the temp repo
     (tmp_path / "hello.py").write_text("print('hi')\n")
 
     # Wire up mocks
-    mock_graph_instance = MockGraph.return_value
-    mock_qdrant_instance = MockQdrant.return_value
+    mock_graph_instance = mock_graph.return_value
+    mock_qdrant_instance = mock_qdrant.return_value
     mock_qdrant_instance.get_collections.return_value.collections = []
-    mock_embedder = MockTransformer.return_value
+    mock_embedder = mock_transformer.return_value
     mock_embedder.get_sentence_embedding_dimension.return_value = 384
     mock_embedder.encode.return_value = MagicMock(tolist=lambda: [0.1] * 384)
 
