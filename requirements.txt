@@ -3,7 +3,7 @@ fastapi==0.110.0
 uvicorn==0.27.0
 python-dotenv==1.0.0
 pydantic==2.6.0
-click==8.1.7
+click==8.1.8
 rich==13.7.0
 
 # AST & Code Parsing
