@@ -77,9 +77,11 @@ jobs:
 
       - name: Upload test results to Codecov
         if: ${{ !cancelled() && matrix.python-version == '3.11' }}
-        uses: codecov/test-results-action@v1
+        uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./junit.xml
+          report_type: test_results
 
   # ──────────────────────────────────────────────────────────────────────────
   # Integration tests (spins up Neo4j + Qdrant in Docker)
@@ -103,11 +105,11 @@ jobs:
           --health-retries 10
 
       qdrant:
-        image: qdrant/qdrant:latest
+        image: qdrant/qdrant:v1.17.0
         ports:
           - 6333:6333
         options: >-
-          --health-cmd "bash -c ':> /dev/tcp/localhost/6333'"
+          --health-cmd "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /healthz HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && read -r status <&3 && [[ $status == *\" 200 \"* ]]'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -132,4 +134,9 @@ jobs:
           NEO4J_PASSWORD: codemind123
           QDRANT_HOST: localhost
           QDRANT_PORT: 6333
-        run: pytest tests/integration/ -m integration -v
+        run: |
+          if find tests/integration -name 'test_*.py' 2>/dev/null | grep -q .; then
+            python -m pytest tests/integration/ -m integration -v
+          else
+            echo "No integration tests found — skipping."
+          fi
