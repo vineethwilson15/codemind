@@ -7,7 +7,7 @@ click==8.1.8
 rich==14.3.3
 
 # AST & Code Parsing
-tree-sitter==0.21.3
+tree-sitter==0.23.2
 
 # Graph Database
 neo4j==5.28.3
