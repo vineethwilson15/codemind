@@ -258,6 +258,38 @@ def test_write_atomically_compensates_on_qdrant_failure(tmp_path: Path) -> None:
     mock_graph.delete_file.assert_called_once_with("x.py")
 
 
+def test_write_atomically_raises_original_exc_when_rollback_also_fails(tmp_path: Path) -> None:
+    """Original Qdrant exception must propagate even if the Neo4j rollback also fails."""
+    indexer = make_indexer(tmp_path)
+    mock_graph = MagicMock()
+    mock_qdrant = MagicMock()
+    mock_embedder = MagicMock()
+    mock_embedder.encode.return_value = MagicMock(tolist=lambda: [0.0] * 384)
+    mock_qdrant.upsert.side_effect = RuntimeError("qdrant down")
+    mock_graph.delete_file.side_effect = RuntimeError("neo4j also down")
+    indexer._graph = mock_graph
+    indexer._qdrant = mock_qdrant
+    indexer._embedder = mock_embedder
+    indexer._collection = "c"
+
+    data = {
+        "path": "x.py",
+        "name": "x.py",
+        "extension": ".py",
+        "language": "python",
+        "size_bytes": 5,
+        "lines": 1,
+        "last_modified": "2026-01-01T00:00:00",
+        "last_author": "",
+        "last_commit_hash": "",
+        "last_commit_message": "",
+        "_content": "x = 1",
+    }
+    # Original Qdrant error must still be raised, not swallowed by rollback failure
+    with pytest.raises(RuntimeError, match="qdrant down"):
+        indexer._write_atomically(data)
+
+
 # ---------------------------------------------------------------------------
 # index() — integration stub (all external calls mocked)
 # ---------------------------------------------------------------------------

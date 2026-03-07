@@ -376,5 +376,12 @@ class RepoIndexer:
             )
         except Exception:
             # Roll back the Neo4j write to keep both stores consistent.
-            self._graph.delete_file(file_data["path"])
+            try:
+                self._graph.delete_file(file_data["path"])
+            except Exception as rollback_exc:
+                logger.error(
+                    "Compensation failed for %s — Neo4j may be inconsistent: %s",
+                    file_data["path"],
+                    rollback_exc,
+                )
             raise
