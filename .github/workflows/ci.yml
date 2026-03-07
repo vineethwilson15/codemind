@@ -126,14 +126,16 @@ jobs:
         run: |
           echo "Waiting for Neo4j..."
           for i in $(seq 1 30); do
-            cypher-shell -u neo4j -p codemind123 'RETURN 1' 2>/dev/null && break
+            (timeout 1 bash -c 'cat < /dev/null > /dev/tcp/localhost/7687' 2>/dev/null) && break
             sleep 2
           done
+          (timeout 1 bash -c 'cat < /dev/null > /dev/tcp/localhost/7687' 2>/dev/null) || { echo "Neo4j failed to start"; exit 1; }
           echo "Waiting for Qdrant..."
           for i in $(seq 1 30); do
             curl -sf http://localhost:6333/healthz && break
             sleep 2
           done
+          curl -sf http://localhost:6333/healthz || { echo "Qdrant failed to start"; exit 1; }
 
       - name: Run integration tests
         env:
