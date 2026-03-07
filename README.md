@@ -65,7 +65,7 @@ git clone https://github.com/vineethwilson15/codemind.git
 cd codemind
 
 # 2. Start databases (Neo4j + Qdrant)
-docker-compose up -d
+docker compose up -d
 
 # 3. Pull the LLM (free, runs locally — no API key needed)
 ollama pull codellama
@@ -134,7 +134,7 @@ Your Codebase + Git History
   └──────────────────────────┘
 ```
 
-Everything runs **100% locally** by default. No data leaves your machine.
+By default, everything runs **100% locally** — no data leaves your machine. Enabling cloud LLMs (OpenAI, Anthropic) or external integrations (GitHub, Jira, Slack) will send the relevant data to those providers.
 
 ---
 
@@ -157,10 +157,10 @@ Contributions are welcome and appreciated!
 
 ```bash
 # Run unit tests (no Docker needed)
-pytest tests/unit/
+python -m pytest tests/unit/
 
-# Run integration tests (requires docker-compose up -d)
-pytest tests/integration/
+# Run integration tests (requires docker compose up -d)
+python -m pytest tests/integration/
 ```
 
 ---

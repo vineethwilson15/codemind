@@ -80,6 +80,12 @@ class GraphClient:
     # File nodes
     # ------------------------------------------------------------------
 
+    def delete_file(self, path: str) -> None:
+        """Remove a File node and all its relationships (compensation on write failure)."""
+        with self._driver.session() as session:
+            session.run("MATCH (f:File {path: $path}) DETACH DELETE f", path=path)
+        logger.debug("Deleted File node for %s", path)
+
     def upsert_file(self, file_data: dict[str, Any]) -> None:
         """
         MERGE a File node so re-indexing is idempotent.
@@ -105,11 +111,6 @@ class GraphClient:
         """
         with self._driver.session() as session:
             session.run(cypher, **file_data)
-
-    def delete_file(self, path: str) -> None:
-        """Remove a File node and all its relationships."""
-        with self._driver.session() as session:
-            session.run("MATCH (f:File {path: $path}) DETACH DELETE f", path=path)
 
     # ------------------------------------------------------------------
     # Stats / queries
