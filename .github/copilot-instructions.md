@@ -84,6 +84,7 @@ Run tests: `pytest tests/unit/` (unit, no Docker) · `pytest tests/integration/`
 5. **One logical change per PR** — keep diffs focused and reviewable.
 6. After a PR is merged, **always sync local master** before starting the next branch:
    ```bash
+   git fetch origin
    git checkout master && git reset --hard origin/master
    ```
 
