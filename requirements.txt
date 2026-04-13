@@ -4,7 +4,7 @@ uvicorn==0.39.0
 python-dotenv==1.2.1
 pydantic==2.12.5
 click==8.1.8
-rich==14.3.3
+rich==15.0.0
 
 # AST & Code Parsing
 tree-sitter==0.23.2
