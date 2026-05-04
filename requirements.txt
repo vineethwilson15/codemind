@@ -20,7 +20,7 @@ ollama==0.6.1
 sentence-transformers==5.1.2    # free local embeddings
 
 # Git
-gitpython==3.1.46
+gitpython==3.1.49
 
 # Integrations
 jira==3.8.0
