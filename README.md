@@ -137,6 +137,8 @@ Your Codebase + Git History
 
 By default, everything runs **100% locally** — no data leaves your machine. Enabling cloud LLMs (OpenAI, Anthropic) or external integrations (GitHub, Jira, Slack) will send the relevant data to those providers.
 
+See [docs/adr/](docs/adr/) for the architecture decision records explaining *why* these choices were made.
+
 ---
 
 ## 🛣️ Roadmap

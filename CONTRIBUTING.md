@@ -53,6 +53,8 @@ test: add integration test for GraphClient.upsert_file
 | Unit tests must mock all external clients | `tests/unit/` |
 | Integration tests need `@pytest.mark.integration` | `tests/integration/` |
 
+See [docs/adr/](docs/adr/) for the reasoning behind the dual-store and dual-write rules above.
+
 ## Adding a new integration
 
 1. Add a base class in `integrations/base.py` if the category is new
